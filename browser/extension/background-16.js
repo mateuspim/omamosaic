@@ -38,7 +38,7 @@
 // reporting the new manifest's version; a new file name per change forces
 // the new code (Omarchy's Copy URL extension does the same). Rename the file,
 // update manifest.json, and change this together.
-const SCRIPT = "background-14.js";
+const SCRIPT = "background-16.js";
 // "follow": reported volumes follow changes made with the page's own
 // controls, and survive the worker stopping, so the service mirrors them
 // instead of setting its own again.
@@ -254,8 +254,10 @@ function pageVolume(level) {
 // ("stuck"), paused or not, as after a reload that hangs. A pause by hand
 // is one made with a click or a key in the page, or by the media command,
 // unless the video is left with no picture; media keys and playerctl give
-// the page no sign, so they count as the player's. A video that reaches
-// its end isn't a drop unless it is live (no fixed length). A short stall is a normal rebuffer,
+// the page no sign, so they count as the player's, but only on a live
+// video: one of fixed length (a song, a VOD) paused is never a drop. A
+// video that reaches its end isn't a drop unless it is live (no fixed
+// length). A short stall is a normal rebuffer,
 // so a problem only counts once it lasts, and none counts while another
 // video on the page plays, such as an ad. Sites such as Twitch change
 // pages without loading one, so a video counts only on the page (path)
@@ -310,7 +312,7 @@ function pageStream(resend) {
   // are no stream; one that shrinks later (a mini player) still is. Else
   // one playing with no size, as when a player is hidden while its site
   // is browsed (YouTube Music's, likely), which would otherwise read as
-  // "gone".
+  // "gone", or the one already watched, now paused.
   function mainVideo(videos) {
     const BIG_SHARE = 0.25;
     const viewport = innerWidth * innerHeight;
@@ -325,7 +327,11 @@ function pageStream(resend) {
       if (box.width * box.height > area) {
         best = video;
         area = box.width * box.height;
-      } else if (!hidden && !video.paused) hidden = video;
+      } else if (!hidden && (!video.paused || video === state.video)) {
+        // The hidden player stays the stream once paused: else YouTube
+        // Music, paused, read as "gone" and was reloaded (2026-12-01).
+        hidden = video;
+      }
     });
     return best || hidden;
   }
@@ -371,7 +377,7 @@ function pageStream(resend) {
       const fresh = video !== state.video;
       const moved = !fresh && Math.abs(time - state.time) > 0.01;
       const drew = !fresh && count > state.frames;
-      const media = "readyState " + video.readyState + ", networkState " + video.networkState;
+      const media = "readyState " + video.readyState + ", networkState " + video.networkState + ", duration " + video.duration;
       if (fresh) state.held = false;
       if (moved && !video.paused) {
         state.played = true;
@@ -399,6 +405,14 @@ function pageStream(resend) {
       } else if (state.played && video.ended) {
         problem = "stopped";
         detail = "the video ended at " + time.toFixed(1) + " s (" + media + ")";
+      } else if (video.paused && Number.isFinite(video.duration)) {
+        // A video of fixed length (a song, a VOD) paused is the user's:
+        // media keys, a headset, or a call pausing playback (MPRIS) give
+        // the page no activation, and YouTube Music was reloaded back to
+        // the start of its queue after such a pause (2026-12-01). Only
+        // live players give up by pausing behind a spinner.
+        quiet = "paused";
+        detail = media;
       } else if (video.paused && (!state.held || video.readyState < 2)) {
         // A pause by hand keeps its picture; a player that gave up after
         // a click in the tile was left with none (readyState 1, seen
@@ -411,6 +425,7 @@ function pageStream(resend) {
         detail = media;
       }
       state.video = video;
+      state.length = video.duration;
       state.time = time;
       state.frames = count;
     } else if (siteError()) {
@@ -418,6 +433,12 @@ function pageStream(resend) {
       // 2026-10-26).
       problem = "error";
       detail = siteError();
+    } else if (state.played && Number.isFinite(state.length)) {
+      // A song or VOD whose player went away isn't a dropped stream:
+      // YouTube Music, paused, read as "gone" and was reloaded
+      // (2026-12-01).
+      quiet = "no video";
+      state.video = null;
     } else if (state.played) {
       problem = "gone";
       detail = "the video went away";

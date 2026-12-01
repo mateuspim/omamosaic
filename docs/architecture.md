@@ -233,6 +233,18 @@ fails, and only a page reload brings them back (the user's report,
   click and was never reloaded. Twitch's error overlay counts with no
   video on the page too (its "Error #2000" screen has none). Checked in a
   throwaway headless Brave Origin 157 with generated clips.
+- **0.7.1 (`background-16.js`) spares paused videos of fixed length.**
+  A paused video whose `duration` is finite is `idle (paused)`, however
+  it was paused: a YouTube Music tile (`music.youtube.com`, a recovery
+  site since 0.7.0) paused by media keys or a call (MPRIS, no
+  activation) was reloaded after 20 s, back to the start of its queue
+  (2026-12-01). Live players report no fixed length, so a live tile the
+  player paused still counts as `stopped`; the stream detail now carries
+  `duration` so `omamosaic streams` shows which a tile is. A hidden
+  player (no size) that was the watched video stays it once paused:
+  YouTube Music's did not, and a paused tile read as `gone` (seen live
+  twice, 2026-12-01). A video of fixed length that goes away is `idle (no
+  video)`, not `gone`, too; only a live one counts.
 - **Deciding is in the service.** `Model.planRecovery` (unit-tested)
   reloads a dropped tile on a site in the **Stream recovery sites**
   setting (`twitch.tv, kick.com, youtube.com`; subdomains count) with the existing
