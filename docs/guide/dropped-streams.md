@@ -9,15 +9,19 @@ when its video fails, the site shows its player error, or a video that
 was playing stands still for 12 seconds without being paused. A player
 that gives up behind its spinner counts too: a video that was playing
 and then ended or was paused, not by you, for 20 seconds, and a video
-that never starts for 20 seconds, as after a reload that hangs. Pausing
+that never starts for 20 seconds, as after a reload that hangs (a live
+one; a song or video that loads paused is left alone). Pausing
 by hand (a click or a key in the tile, or `mosaic` media commands) and
 an ad playing in another video don't count, unless the paused video has
 lost its picture (the player gave up right after a click). A video that
-simply reaches its end isn't a drop; only a live stream that ends is.
+simply reaches its end isn't a drop; only a live stream that ends is,
+and likewise a paused song or video that isn't live (YouTube Music, a
+YouTube video, a VOD) is always left alone, however it was paused, and
+so is one whose player goes away.
 Small videos, such as hover previews on a site's home page, are never
 watched: a video counts once it has filled a quarter of the tile. Media keys and playerctl
-give the page no sign of a hand pause, so a tile paused that way is
-reloaded after 20 seconds, at most three times.
+give the page no sign of a hand pause, so a live stream paused that way
+is reloaded after 20 seconds, at most three times.
 
 A tile that was fullscreen goes fullscreen again once the stream plays:
 OmaMosaic presses its f (the fullscreen key on Twitch, YouTube, and Kick),

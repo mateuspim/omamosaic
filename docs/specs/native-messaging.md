@@ -16,7 +16,7 @@ Manifest V3, name "OmaMosaic", with a fixed `key`, so its ID is always
 `alarms`, `scripting`, `storage`, and host permission `<all_urls>`. The
 worker script's file name changes with every extension change
 ([ADR 10](../adr/0010-rename-the-extension-worker-on-every-change.md)); today
-it is `background-14.js`, version 0.7.0.
+it is `background-17.js`, version 0.7.1.
 
 It connects with `chrome.runtime.connectNative("pym.omamosaic")`, retries with
 backoff from 1 s to 60 s, and a one-minute alarm wakes the worker if the
