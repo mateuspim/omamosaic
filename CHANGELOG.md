@@ -1,14 +1,15 @@
 # Changelog
 
-## Unreleased
+## 2.1.1 (2026-12-01)
 
 - **Fixed**: a paused song or video is no longer reloaded. A YouTube Music
   (or YouTube) tile paused with media keys, a headset, or by a call was
   taken for a stream the player gave up on and reloaded after 20 seconds,
-  losing its place in the queue. A paused video of fixed length is now
-  always left alone; only live streams are recovered from a pause, and
-  YouTube Music's hidden player no longer reads as gone once paused.
-- Extension 0.7.1 (`background-16.js`): reload it once (B on the
+  losing its place in the queue. A paused song or video that isn't live
+  is now always left alone; only live streams are recovered from a
+  pause, and YouTube Music's hidden player no longer reads as gone once
+  paused.
+- Extension 0.7.1 (`background-17.js`): reload it once (B on the
   Extension tab, or Reload on the extensions page).
 
 ## 2.1.0 (2026-11-11)
