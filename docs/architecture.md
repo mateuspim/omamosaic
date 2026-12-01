@@ -233,14 +233,21 @@ fails, and only a page reload brings them back (the user's report,
   click and was never reloaded. Twitch's error overlay counts with no
   video on the page too (its "Error #2000" screen has none). Checked in a
   throwaway headless Brave Origin 157 with generated clips.
-- **0.7.1 (`background-16.js`) spares paused videos of fixed length.**
-  A paused video whose `duration` is finite is `idle (paused)`, however
-  it was paused: a YouTube Music tile (`music.youtube.com`, a recovery
+- **0.7.1 (`background-17.js`) spares paused videos of fixed length.**
+  A paused video that isn't live is `idle (paused)`, however it was
+  paused: a YouTube Music tile (`music.youtube.com`, a recovery
   site since 0.7.0) paused by media keys or a call (MPRIS, no
   activation) was reloaded after 20 s, back to the start of its queue
-  (2026-12-01). Live players report no fixed length, so a live tile the
-  player paused still counts as `stopped`; the stream detail now carries
-  `duration` so `omamosaic streams` shows which a tile is. A hidden
+  (2026-12-01). A video is live when its `duration` is Infinity, a day
+  or more (the IVS player of Twitch and Kick is believed to report about
+  2^30 s), or grows on two checks without a rewind (YouTube Live is
+  believed to grow); none of the three was checked live, so the stream
+  detail now carries `duration` for `omamosaic streams` to show. A live
+  tile the player paused still counts as `stopped`. A video with no
+  metadata (`NaN`) keeps the live rules. The `ended` rule uses the same
+  test, so a Twitch stream that ends counts again. A video of fixed
+  length that never starts and sits paused is `idle (paused)`, no longer
+  `stuck`. A hidden
   player (no size) that was the watched video stays it once paused:
   YouTube Music's did not, and a paused tile read as `gone` (seen live
   twice, 2026-12-01). A video of fixed length that goes away is `idle (no

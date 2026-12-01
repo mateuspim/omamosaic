@@ -38,7 +38,7 @@
 // reporting the new manifest's version; a new file name per change forces
 // the new code (Omarchy's Copy URL extension does the same). Rename the file,
 // update manifest.json, and change this together.
-const SCRIPT = "background-16.js";
+const SCRIPT = "background-17.js";
 // "follow": reported volumes follow changes made with the page's own
 // controls, and survive the worker stopping, so the service mirrors them
 // instead of setting its own again.
@@ -272,6 +272,13 @@ function pageStream(resend) {
   const ERROR_MS = 4000;
   const STALL_MS = 12000;
   const STOP_MS = 20000;
+  // A live video, unlike a song or a VOD, may be recovered from a pause
+  // or a vanished player. Live MSE players don't all say Infinity: the
+  // IVS player (Twitch, Kick) is believed to report about 2^30 s, and
+  // YouTube Live a length that grows as it plays (unverified, review of
+  // 2026-12-01), so a day or more, or a length that grows without a
+  // rewind, is live too.
+  const LIVE_LENGTH = 86400;
   const state = globalThis.__mosaicStream || (globalThis.__mosaicStream = {
     timer: 0, video: null, time: -1, frames: -1, played: false, page: "", problem: "", detail: "", since: 0, stream: null, sent: "",
     times: new WeakMap(), held: false, mediaPause: 0, big: new WeakSet()
@@ -379,6 +386,19 @@ function pageStream(resend) {
       const drew = !fresh && count > state.frames;
       const media = "readyState " + video.readyState + ", networkState " + video.networkState + ", duration " + video.duration;
       if (fresh) state.held = false;
+      const length = video.duration;
+      // A new video, or a new song in the same element (time went back),
+      // starts over as not live. A length must grow twice, not jump once
+      // as when a player swaps songs, to read as live.
+      if (fresh || time < state.time - 1) {
+        state.live = false;
+        state.grew = 0;
+      }
+      if (!fresh && Number.isFinite(length) && length > state.length + 1 && time >= state.time) state.grew++;
+      if (length >= LIVE_LENGTH || state.grew >= 2) state.live = true;
+      // Known to have a fixed length: no metadata (NaN) keeps the rules
+      // live players get.
+      const fixed = Number.isFinite(length) && !state.live;
       if (moved && !video.paused) {
         state.played = true;
         state.page = page;
@@ -392,7 +412,7 @@ function pageStream(resend) {
         detail = site;
       } else if (other) {
         quiet = "other";
-      } else if (video.ended && Number.isFinite(video.duration)) {
+      } else if (video.ended && fixed) {
         // A video that reached its end, not a live stream that stopped.
         quiet = "ended";
       } else if (!fresh && !video.paused && !video.ended && !moved) {
@@ -405,7 +425,7 @@ function pageStream(resend) {
       } else if (state.played && video.ended) {
         problem = "stopped";
         detail = "the video ended at " + time.toFixed(1) + " s (" + media + ")";
-      } else if (video.paused && Number.isFinite(video.duration)) {
+      } else if (video.paused && fixed) {
         // A video of fixed length (a song, a VOD) paused is the user's:
         // media keys, a headset, or a call pausing playback (MPRIS) give
         // the page no activation, and YouTube Music was reloaded back to
@@ -425,7 +445,8 @@ function pageStream(resend) {
         detail = media;
       }
       state.video = video;
-      state.length = video.duration;
+      state.length = length;
+      state.fixed = fixed;
       state.time = time;
       state.frames = count;
     } else if (siteError()) {
@@ -433,7 +454,7 @@ function pageStream(resend) {
       // 2026-10-26).
       problem = "error";
       detail = siteError();
-    } else if (state.played && Number.isFinite(state.length)) {
+    } else if (state.played && state.fixed) {
       // A song or VOD whose player went away isn't a dropped stream:
       // YouTube Music, paused, read as "gone" and was reloaded
       // (2026-12-01).
